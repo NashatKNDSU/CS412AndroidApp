@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Greeting Card</string>
+    <string name="mse412_label">view mobile software engineering challenges</string>
+    <string name="mse412_description">Allows the app to open the list of mobile software engineering challenges.</string>
 </resources>

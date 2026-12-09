@@ -2,6 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Custom permission definition -->
+    <permission
+        android:name="com.example.greetingcard.MSE412"
+        android:label="@string/mse412_label"
+        android:description="@string/mse412_description"
+        android:protectionLevel="dangerous" />
+
+    <!-- This app requests its own custom permission -->
+    <uses-permission android:name="com.example.greetingcard.MSE412" />
+
     <!-- Foreground and Notification Permissions -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -32,10 +42,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Second Activity Configuration -->
+        <!-- Second Activity: exported and protected by the custom permission -->
         <activity
             android:name=".second_activity"
             android:exported="true"
+            android:permission="com.example.greetingcard.MSE412"
             android:screenOrientation="landscape"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
