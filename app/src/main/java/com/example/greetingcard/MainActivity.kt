@@ -12,7 +12,6 @@ import android.os.Bundle
 import android.os.IBinder
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,26 +32,72 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.greetingcard.ui.theme.GreetingCardTheme
 
+// Must match the permission name in AndroidManifest.xml
+private const val MSE412 = "com.example.greetingcard.MSE412"
+
 class MainActivity : ComponentActivity() {
+
+    // Handles the user's answer to the permission dialogs
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+            if (results[MSE412] == false) {
+                Toast.makeText(this, "Permission is required to view the challenges", Toast.LENGTH_SHORT).show()
+            }
+            if (results[Manifest.permission.POST_NOTIFICATIONS] == false) {
+                Toast.makeText(this, "Notification permission is required for the Foreground Service!", Toast.LENGTH_SHORT).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Ask on first creation, not again on rotation
+        if (savedInstanceState == null) requestMissingPermissions()
+
         enableEdgeToEdge()
         setContent {
             GreetingCardTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Greeting(
-                        name = "Android",
+                        name = "Nashat",
                         id = 1180902,
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier.padding(innerPadding),
+                        onOpenSecond = ::openSecondActivity
                     )
                 }
             }
         }
     }
+
+    private fun isGranted(permission: String) =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestMissingPermissions() {
+        val wanted = mutableListOf(MSE412)
+        // Notifications need a runtime request on Android 13+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            wanted.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val missing = wanted.filterNot(::isGranted)
+        if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
+    }
+
+    private fun openSecondActivity(intent: Intent) {
+        if (isGranted(MSE412)) {
+            startActivity(intent)
+        } else {
+            permissionLauncher.launch(arrayOf(MSE412))
+        }
+    }
 }
 
 @Composable
-fun Greeting(name: String, id: Int, modifier: Modifier = Modifier) {
+fun Greeting(
+    name: String,
+    id: Int,
+    modifier: Modifier = Modifier,
+    onOpenSecond: (Intent) -> Unit = {}
+) {
     val context = LocalContext.current
     val customAction = "com.example.MY_ACTION"
 
@@ -100,24 +145,7 @@ fun Greeting(name: String, id: Int, modifier: Modifier = Modifier) {
         }
     }
 
-    // 3. Runtime Permission Prompt launcher for Android 13+ Notification Requirements
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (!isGranted) {
-            Toast.makeText(context, "Notification permission is required for the Foreground Service!", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-    }
-
-    // 4. UI Layout Composition Structure
+    // 3. UI Layout Composition Structure
     Surface(
         color = Color.Magenta,
         modifier = modifier.fillMaxSize()
@@ -133,11 +161,11 @@ fun Greeting(name: String, id: Int, modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Original Explicit Intent Button
+            // Explicit Intent Button (checks MSE412 first)
             Button(
                 onClick = {
                     val explicitIntent = Intent(context, second_activity::class.java)
-                    context.startActivity(explicitIntent)
+                    onOpenSecond(explicitIntent)
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -146,11 +174,11 @@ fun Greeting(name: String, id: Int, modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Original Implicit Intent Button
+            // Implicit Intent Button (checks MSE412 first)
             Button(
                 onClick = {
                     val implicitIntent = Intent("com.example.greetingcard.ACTION_OPEN_SECOND")
-                    context.startActivity(implicitIntent)
+                    onOpenSecond(implicitIntent)
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -159,7 +187,7 @@ fun Greeting(name: String, id: Int, modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // --- NEW CODE: Launch Third Activity Button ---
+            // Launch Third Activity Button
             Button(
                 onClick = {
                     val thirdIntent = Intent(context, ThirdActivity::class.java)
@@ -171,8 +199,6 @@ fun Greeting(name: String, id: Int, modifier: Modifier = Modifier) {
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-
-            // --- NEW CODE: Service & Broadcast controls ---
 
             // Start Service Button
             Button(
@@ -187,7 +213,7 @@ fun Greeting(name: String, id: Int, modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Bind Service Button layout with the text aligned directly next to it horizontally
+            // Bind Service Button with the grade text next to it
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
